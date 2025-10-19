@@ -106,7 +106,7 @@ mod tests {
             Ok(_) => {
                 // Verify new token is stored
                 let retrieved = keychain::get_token().unwrap();
-                assert_eq!(retrieved, Some(new_token.to_string()));
+                assert_eq!(retrieved.as_deref().map(|s| s.as_str()), Some(new_token));
 
                 // Cleanup
                 let _ = keychain::delete_token();
@@ -140,7 +140,10 @@ mod tests {
 
         // Verify old token exists
         let before_rotate = keychain::get_token().unwrap();
-        assert_eq!(before_rotate, Some(old_token.to_string()));
+        assert_eq!(
+            before_rotate.as_deref().map(|s| s.as_str()),
+            Some(old_token)
+        );
 
         // Attempt rotation with invalid new token (should fail)
         let result = execute(Some("invalid".to_string())).await;

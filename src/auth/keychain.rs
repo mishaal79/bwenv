@@ -5,6 +5,7 @@
 
 use crate::{AppError, Result};
 use keyring::Entry;
+use zeroize::Zeroizing;
 
 /// Service name for keychain entries
 const SERVICE_NAME: &str = "com.bwenv.bitwarden";
@@ -37,20 +38,24 @@ pub fn store_token(token: &str) -> Result<()> {
 
 /// Retrieve the Bitwarden access token from the macOS Keychain
 ///
+/// Returns a Zeroizing<String> that automatically clears the token
+/// from memory when dropped.
+///
 /// # Returns
-/// - `Ok(Some(String))` - Token found and retrieved successfully
+/// - `Ok(Some(Zeroizing<String>))` - Token found and retrieved successfully
 /// - `Ok(None)` - No token stored in keychain
 /// - `Err(AppError)` - Keychain access error
 ///
 /// # Security
 /// - May prompt user for keychain access on first retrieval
 /// - Token is retrieved securely from encrypted storage
-pub fn get_token() -> Result<Option<String>> {
+/// - Token is automatically cleared from memory when dropped
+pub fn get_token() -> Result<Option<Zeroizing<String>>> {
     let entry = Entry::new(SERVICE_NAME, ACCOUNT_NAME)
         .map_err(|e| AppError::KeychainError(format!("Failed to create keychain entry: {}", e)))?;
 
     match entry.get_password() {
-        Ok(password) => Ok(Some(password)),
+        Ok(password) => Ok(Some(Zeroizing::new(password))),
         Err(keyring::Error::NoEntry) => Ok(None),
         Err(e) => Err(AppError::KeychainError(format!(
             "Failed to retrieve token from keychain: {}",
@@ -82,8 +87,14 @@ pub fn delete_token() -> Result<()> {
 mod tests {
     use super::*;
 
-    // Note: These tests interact with the actual macOS Keychain.
-    // In CI/CD environments, they may be skipped or require special setup.
+    #[test]
+    fn test_service_and_account_constants() {
+        assert_eq!(SERVICE_NAME, "com.bwenv.bitwarden");
+        assert_eq!(ACCOUNT_NAME, "default");
+    }
+
+    // Tests requiring macOS Keychain authorization
+    // These are ignored in CI but can be run manually with: cargo test -- --ignored
 
     const TEST_SERVICE: &str = "com.bwenv.bitwarden.test";
 
@@ -94,8 +105,12 @@ mod tests {
         }
     }
 
+    /// Test storing and retrieving a token from macOS Keychain.
+    ///
+    /// **Manual Test**: Run with `cargo test -- --ignored`
+    /// **Requires**: macOS Keychain access (authorization prompt will appear)
     #[test]
-    #[ignore] // Ignored by default to avoid keychain prompts in CI
+    #[ignore = "Requires macOS Keychain authorization prompt"]
     fn test_store_and_retrieve_token() {
         cleanup_test_entry();
 
@@ -111,8 +126,32 @@ mod tests {
         cleanup_test_entry();
     }
 
+    /// Test retrieving a non-existent token returns None.
+    ///
+    /// **Manual Test**: Run with `cargo test -- --ignored`
+    /// **Requires**: macOS Keychain access
     #[test]
-    #[ignore]
+    #[ignore = "Requires macOS Keychain authorization prompt"]
+    fn test_get_nonexistent_token() {
+        cleanup_test_entry();
+
+        let entry = Entry::new(TEST_SERVICE, ACCOUNT_NAME).unwrap();
+
+        match entry.get_password() {
+            Err(keyring::Error::NoEntry) => {} // Expected
+            Ok(_) => panic!("Should not find token"),
+            Err(e) => panic!("Unexpected error: {}", e),
+        }
+
+        cleanup_test_entry();
+    }
+
+    /// Test deleting a token from macOS Keychain.
+    ///
+    /// **Manual Test**: Run with `cargo test -- --ignored`
+    /// **Requires**: macOS Keychain access
+    #[test]
+    #[ignore = "Requires macOS Keychain authorization prompt"]
     fn test_delete_token() {
         cleanup_test_entry();
 
@@ -136,30 +175,12 @@ mod tests {
         cleanup_test_entry();
     }
 
+    /// Test deleting a non-existent token is idempotent.
+    ///
+    /// **Manual Test**: Run with `cargo test -- --ignored`
+    /// **Requires**: macOS Keychain access
     #[test]
-    #[ignore]
-    fn test_get_nonexistent_token() {
-        cleanup_test_entry();
-
-        let entry = Entry::new(TEST_SERVICE, ACCOUNT_NAME).unwrap();
-
-        match entry.get_password() {
-            Err(keyring::Error::NoEntry) => {} // Expected
-            Ok(_) => panic!("Should not find token"),
-            Err(e) => panic!("Unexpected error: {}", e),
-        }
-
-        cleanup_test_entry();
-    }
-
-    #[test]
-    fn test_service_and_account_constants() {
-        assert_eq!(SERVICE_NAME, "com.bwenv.bitwarden");
-        assert_eq!(ACCOUNT_NAME, "default");
-    }
-
-    #[test]
-    #[ignore]
+    #[ignore = "Requires macOS Keychain authorization prompt"]
     fn test_delete_nonexistent_token() {
         cleanup_test_entry();
 

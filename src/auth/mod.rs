@@ -8,23 +8,27 @@ pub mod keychain;
 use crate::{AppError, Result};
 use regex::Regex;
 use std::io::IsTerminal;
+use zeroize::Zeroizing;
 
-/// Check if running in a CI/CD environment
+/// Detects if running in a CI/CD environment.
 ///
-/// Detects CI environments by checking:
-/// 1. CI=true environment variable
-/// 2. Non-interactive terminal (no TTY)
+/// Checks multiple CI indicators for broader compatibility:
+/// - `CI=true` - Generic CI indicator (most CI systems)
+/// - `GITHUB_ACTIONS=true` - GitHub Actions
+/// - `GITLAB_CI=true` - GitLab CI
+/// - `CIRCLECI=true` - CircleCI
+/// - `TRAVIS=true` - Travis CI
+/// - Non-TTY stdin - Automated/scripted execution
 ///
 /// # Returns
 /// `true` if in CI environment, `false` otherwise
 pub fn is_ci_environment() -> bool {
-    // Check for CI environment variable
-    if std::env::var("CI").unwrap_or_default() == "true" {
-        return true;
-    }
-
-    // Check if running in non-interactive environment (no TTY)
-    !std::io::stdin().is_terminal()
+    std::env::var("CI").is_ok()
+        || std::env::var("GITHUB_ACTIONS").is_ok()
+        || std::env::var("GITLAB_CI").is_ok()
+        || std::env::var("CIRCLECI").is_ok()
+        || std::env::var("TRAVIS").is_ok()
+        || !std::io::stdin().is_terminal()
 }
 
 /// Get the Bitwarden access token using the keychain-first approach
@@ -35,26 +39,31 @@ pub fn is_ci_environment() -> bool {
 /// 3. **Error** - If neither available
 ///
 /// # Returns
-/// - `Ok(String)` - Valid access token
+/// - `Ok(Zeroizing<String>)` - Valid access token (automatically cleared from memory on drop)
 /// - `Err(AppError::NotAuthenticated)` - No token available
 /// - `Err(AppError::KeychainError)` - Keychain access failed
+/// - `Err(AppError::InvalidTokenFormat)` - Token format validation failed
 ///
 /// # Security
 /// - Keychain tokens are encrypted and protected by macOS
 /// - Environment variable fallback only in CI environments
+/// - Token is automatically cleared from memory when dropped (via Zeroizing)
 /// - Never logs or exposes token values
-pub fn get_access_token() -> Result<String> {
+/// - Validates token format before returning
+pub fn get_access_token() -> Result<Zeroizing<String>> {
     // Try keychain first
-    match keychain::get_token()? {
-        Some(token) => return Ok(token),
-        None => {
-            // Keychain is empty, check if we're in CI environment
-            if is_ci_environment() {
-                // In CI, try environment variable
-                if let Ok(token) = std::env::var("BITWARDEN_ACCESS_TOKEN") {
-                    return Ok(token);
-                }
-            }
+    if let Some(token) = keychain::get_token()? {
+        validate_token_format(&token)?;
+        return Ok(token);
+    }
+
+    // Keychain is empty, check if we're in CI environment
+    if is_ci_environment() {
+        // In CI, try environment variable
+        if let Ok(token) = std::env::var("BITWARDEN_ACCESS_TOKEN") {
+            let token = Zeroizing::new(token);
+            validate_token_format(&token)?;
+            return Ok(token);
         }
     }
 
@@ -188,6 +197,50 @@ mod tests {
         match original {
             Some(val) => std::env::set_var("CI", val),
             None => std::env::remove_var("CI"),
+        }
+    }
+
+    #[test]
+    fn test_is_ci_environment_github_actions() {
+        let original = std::env::var("GITHUB_ACTIONS").ok();
+        std::env::set_var("GITHUB_ACTIONS", "true");
+        assert!(is_ci_environment());
+        match original {
+            Some(val) => std::env::set_var("GITHUB_ACTIONS", val),
+            None => std::env::remove_var("GITHUB_ACTIONS"),
+        }
+    }
+
+    #[test]
+    fn test_is_ci_environment_gitlab_ci() {
+        let original = std::env::var("GITLAB_CI").ok();
+        std::env::set_var("GITLAB_CI", "true");
+        assert!(is_ci_environment());
+        match original {
+            Some(val) => std::env::set_var("GITLAB_CI", val),
+            None => std::env::remove_var("GITLAB_CI"),
+        }
+    }
+
+    #[test]
+    fn test_is_ci_environment_circleci() {
+        let original = std::env::var("CIRCLECI").ok();
+        std::env::set_var("CIRCLECI", "true");
+        assert!(is_ci_environment());
+        match original {
+            Some(val) => std::env::set_var("CIRCLECI", val),
+            None => std::env::remove_var("CIRCLECI"),
+        }
+    }
+
+    #[test]
+    fn test_is_ci_environment_travis() {
+        let original = std::env::var("TRAVIS").ok();
+        std::env::set_var("TRAVIS", "true");
+        assert!(is_ci_environment());
+        match original {
+            Some(val) => std::env::set_var("TRAVIS", val),
+            None => std::env::remove_var("TRAVIS"),
         }
     }
 

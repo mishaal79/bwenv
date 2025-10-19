@@ -129,8 +129,8 @@ pub async fn run() -> Result<()> {
             // Get access token using keychain-first approach
             let access_token = auth::get_access_token()?;
 
-            // Create SDK provider
-            let provider = SdkProvider::new(access_token).await?;
+            // Create SDK provider (convert Zeroizing<String> to String)
+            let provider = SdkProvider::new(access_token.to_string()).await?;
 
             // Dispatch to command handlers
             match cli.command {

@@ -50,10 +50,13 @@ allow = [
     "BSD-3-Clause",
     "ISC",
     "Unicode-DFS-2016",
+    "Unicode-3.0",
     "CC0-1.0",
     "0BSD",
     "Zlib",
     "MPL-2.0",
+    "GPL-3.0-only",
+    "CDLA-Permissive-2.0",
 ]
 
 [licenses.private]
@@ -63,37 +66,37 @@ ignore = false
 # but contain LICENSE files (GPL v3). We acknowledge this for now.
 [[licenses.clarify]]
 crate = "bitwarden"
-expression = "GPL-3.0"
+expression = "GPL-3.0-only"
 license-files = []
 
 [[licenses.clarify]]
 crate = "bitwarden-api-api"
-expression = "GPL-3.0"
+expression = "GPL-3.0-only"
 license-files = []
 
 [[licenses.clarify]]
 crate = "bitwarden-api-identity"
-expression = "GPL-3.0"
+expression = "GPL-3.0-only"
 license-files = []
 
 [[licenses.clarify]]
 crate = "bitwarden-core"
-expression = "GPL-3.0"
+expression = "GPL-3.0-only"
 license-files = []
 
 [[licenses.clarify]]
 crate = "bitwarden-crypto"
-expression = "GPL-3.0"
+expression = "GPL-3.0-only"
 license-files = []
 
 [[licenses.clarify]]
 crate = "bitwarden-generators"
-expression = "GPL-3.0"
+expression = "GPL-3.0-only"
 license-files = []
 
 [[licenses.clarify]]
 crate = "bitwarden-sm"
-expression = "GPL-3.0"
+expression = "GPL-3.0-only"
 license-files = []
 
 # Skip license check for Bitwarden SDK (upstream dependency with GPL-3.0)
