@@ -156,10 +156,15 @@ impl TestContext {
 
 impl Drop for TestContext {
     fn drop(&mut self) {
-        // Best effort cleanup on drop
+        // Kill any bwenv processes spawned by this test context
+        // This prevents phantom processes when tests panic or are interrupted (Ctrl+C)
+        let _ = std::process::Command::new("pkill")
+            .args(&["-9", "-f", &format!("bwenv.*{}", self.project_name)])
+            .status();
+
         // Note: This is sync, so we can't await
-        // Real cleanup should be done explicitly with cleanup() method
-        eprintln!("TestContext dropped. Remember to call cleanup() explicitly for async cleanup.");
+        // Real Bitwarden cleanup should be done explicitly with cleanup() method
+        eprintln!("TestContext dropped. Killed bwenv processes for {}. Remember to call cleanup() explicitly for async cleanup.", self.project_name);
     }
 }
 

@@ -1,0 +1,12 @@
+# Cargo configuration for bwenv
+
+[alias]
+# Test with automatic process cleanup
+test-clean = "!./scripts/check-process-leaks.sh --cleanup && cargo test"
+
+# Watch for process leaks after tests
+test-watch = "!cargo test && ./scripts/check-process-leaks.sh"
+
+[build]
+# Enable all clippy warnings by default
+# rustflags = ["-W", "clippy::all"]

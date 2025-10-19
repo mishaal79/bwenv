@@ -273,6 +273,51 @@ git cliff --output CHANGELOG.md
 
 ---
 
+## Process Leak Prevention
+
+### Problem
+Tests that spawn processes (E2E tests running CLI binary) can leave phantom processes when interrupted (Ctrl+C) or panicking.
+
+### Solution
+The `TestContext` Drop trait automatically kills spawned processes:
+
+```rust
+impl Drop for TestContext {
+    fn drop(&mut self) {
+        // Kill bwenv processes spawned by this test
+        let _ = std::process::Command::new("pkill")
+            .args(&["-9", "-f", &format!("bwenv.*{}", self.project_name)])
+            .status();
+    }
+}
+```
+
+### Prevention Tools
+
+**Pre-test Cleanup Script:**
+```bash
+# Check for leaked processes
+./scripts/check-process-leaks.sh
+
+# Auto-cleanup before tests
+./scripts/check-process-leaks.sh --cleanup
+```
+
+**Cargo Aliases:**
+```bash
+# Run tests with automatic cleanup
+cargo test-clean
+
+# Run tests and verify no leaks
+cargo test-watch
+```
+
+**Clippy Lints:** See `clippy.toml` for process management lint configuration
+
+**Full Guide:** See `docs/TESTING.md` for comprehensive testing patterns and troubleshooting
+
+---
+
 ## Testing Strategy
 
 ### Unit Tests
