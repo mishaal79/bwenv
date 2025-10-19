@@ -3,6 +3,7 @@
 //! A developer-friendly CLI for managing .env files using Bitwarden Secrets Manager.
 //! Built with the official Bitwarden Rust SDK for native performance and security.
 
+pub mod auth;
 pub mod bitwarden;
 pub mod cli;
 pub mod commands;

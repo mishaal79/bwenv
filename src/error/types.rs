@@ -35,6 +35,15 @@ pub enum AppError {
     #[error("Invalid command arguments: {0}")]
     InvalidArguments(String),
 
+    #[error("Keychain access failed: {0}")]
+    KeychainError(String),
+
+    #[error("Invalid token format. Expected: 0.{{uuid}}.{{data}}")]
+    InvalidTokenFormat,
+
+    #[error("Not authenticated. Run 'bwenv auth login' to store your access token")]
+    NotAuthenticated,
+
     #[error("Unknown error: {0}")]
     Unknown(String),
 }
