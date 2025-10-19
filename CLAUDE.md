@@ -330,6 +330,8 @@ cargo test-watch
 - Edge cases (empty input, invalid format, etc.)
 - Token validation regex patterns
 
+**Interactive Tests**: Tests requiring macOS Keychain authorization are marked `#[ignore]` to prevent CI/CD hangs. Run manually with: `cargo test --lib -- --ignored`
+
 **Example:**
 ```rust
 #[cfg(test)]

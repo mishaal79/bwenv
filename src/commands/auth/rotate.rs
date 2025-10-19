@@ -88,6 +88,7 @@ mod tests {
     use crate::auth::keychain;
 
     #[tokio::test]
+    #[ignore = "Requires macOS Keychain authorization - run manually: cargo test --lib -- --ignored"]
     async fn test_execute_rotate_with_valid_token() {
         // Store an initial token
         let old_token = "0.11111111-1111-1111-1111-111111111111.olddata";
@@ -119,6 +120,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "Requires macOS Keychain authorization - run manually: cargo test --lib -- --ignored"]
     async fn test_execute_rotate_with_invalid_token() {
         let invalid_token = "invalid_token_format";
 
@@ -129,6 +131,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "Requires macOS Keychain authorization - run manually: cargo test --lib -- --ignored"]
     async fn test_execute_rotate_removes_old_token_first() {
         // Store an initial token
         let old_token = "0.aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.olddata";
@@ -169,6 +172,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "Requires macOS Keychain authorization - run manually: cargo test --lib -- --ignored"]
     async fn test_execute_rotate_with_whitespace() {
         let token_with_whitespace = "  0.33333333-3333-3333-3333-333333333333.data  \n";
 

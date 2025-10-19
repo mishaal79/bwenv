@@ -40,6 +40,7 @@ mod tests {
     use crate::auth::keychain;
 
     #[tokio::test]
+    #[ignore = "Requires macOS Keychain authorization - run manually: cargo test --lib -- --ignored"]
     async fn test_execute_logout_success() {
         // Store a test token first
         let test_token = "0.12345678-1234-1234-1234-123456789abc.testdata";
@@ -56,6 +57,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "Requires macOS Keychain authorization - run manually: cargo test --lib -- --ignored"]
     async fn test_execute_logout_when_no_token() {
         // Ensure no token exists
         let _ = keychain::delete_token();
@@ -66,6 +68,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "Requires macOS Keychain authorization - run manually: cargo test --lib -- --ignored"]
     async fn test_logout_idempotent() {
         // Multiple logouts should all succeed
         let result1 = execute().await;

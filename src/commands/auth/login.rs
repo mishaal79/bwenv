@@ -82,11 +82,10 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "Requires macOS Keychain authorization - run manually: cargo test --lib -- --ignored"]
     async fn test_execute_with_valid_token() {
         let valid_token = "0.12345678-1234-1234-1234-123456789abc.testdata";
 
-        // Note: This test will actually store in keychain
-        // In a production test suite, we'd mock the keychain
         let result = execute(Some(valid_token.to_string())).await;
 
         // Should succeed if keychain is accessible
@@ -113,6 +112,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "Requires macOS Keychain authorization - run manually: cargo test --lib -- --ignored"]
     async fn test_execute_with_whitespace_token() {
         let token_with_whitespace = "  0.12345678-1234-1234-1234-123456789abc.data  \n";
 

@@ -105,6 +105,7 @@ mod tests {
     use super::*;
 
     #[tokio::test]
+    #[ignore = "Requires macOS Keychain authorization - run manually: cargo test --lib -- --ignored"]
     async fn test_execute_status_no_panic() {
         // Status command should never panic, regardless of auth state
         let result = execute().await;
