@@ -15,3 +15,14 @@ type-complexity-threshold = 250
 
 # Allow certain wildcard imports (add specific modules as needed)
 # allowed-wildcard-imports = []
+
+# Process leak prevention lints (enabled by default in clippy)
+# These help catch common process management issues:
+# - missing_panics_doc: Warn if functions panic without documentation
+# - undocumented_unsafe_blocks: Require documentation for unsafe code
+# - unused_io_amount: Warn on ignored I/O operation results
+#
+# Additional manual checks (not enforced by clippy):
+# - Ensure Drop trait cleanup for types that spawn processes
+# - Verify Command::spawn() calls have corresponding kill/wait logic
+# - Check test contexts implement proper teardown

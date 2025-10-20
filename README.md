@@ -89,14 +89,19 @@ Download from [GitHub Releases](https://github.com/yourusername/bwenv/releases)
 # Copy the token (shown only once!)
 ```
 
-### 2. Export Token
+### 2. Store Token Securely
 
 ```bash
-export BITWARDEN_ACCESS_TOKEN="0.48b4774c-xxxx-xxxx-xxxx.your_token_data_here"
+# Store token in macOS Keychain (recommended - secure!)
+bwenv auth login
+# Enter your Bitwarden access token: [paste token, won't echo]
+# ✓ Token stored in macOS Keychain (org: abc123-...)
 
-# Add to shell profile for persistence
-echo 'export BITWARDEN_ACCESS_TOKEN="your_token"' >> ~/.bashrc  # or ~/.zshrc
+# Alternative: Environment variable (CI/CD only)
+export BITWARDEN_ACCESS_TOKEN="0.48b4774c-xxxx-xxxx-xxxx.your_token_data_here"
 ```
+
+**🔒 Security Note:** Keychain storage encrypts your token (AES-256) and keeps it out of shell config files. Environment variables are supported for CI/CD environments only.
 
 ### 3. Create Project in Bitwarden
 
@@ -115,16 +120,80 @@ bwenv push --project MyApp
 # ✓ Successfully pushed 12 secrets to project 'MyApp'
 ```
 
-### 5. Team Onboarding (One Command!)
+### 5. Team Onboarding (Two Commands!)
 
 ```bash
-# New teammate pulls secrets
+# New teammate stores their token
+bwenv auth login
+
+# Then pulls secrets
 bwenv pull --project MyApp
 
 # Done! They have the .env file with all secrets
 ```
 
 ## Commands
+
+### Authentication Commands
+
+#### `bwenv auth login` - Store Token Securely
+
+Store your Bitwarden access token in macOS Keychain:
+
+```bash
+# Interactive (recommended)
+bwenv auth login
+# Enter your Bitwarden access token: [secure prompt]
+# ✓ Token stored in macOS Keychain
+
+# Non-interactive (scripting)
+bwenv auth login --token "0.abc123-xxxx.token_data"
+```
+
+**Security:** Token stored in encrypted macOS Keychain (AES-256), not visible in process list or shell config files.
+
+---
+
+#### `bwenv auth status` - Check Authentication
+
+Check current authentication status:
+
+```bash
+bwenv auth status
+
+# Output:
+# ✓ Authenticated via Keychain (org: abc123-...)
+#
+# Or:
+# ✗ Not authenticated
+#   Run 'bwenv auth login' to store your access token
+```
+
+---
+
+#### `bwenv auth logout` - Remove Token
+
+Remove token from macOS Keychain:
+
+```bash
+bwenv auth logout
+# ✓ Token removed from macOS Keychain
+```
+
+---
+
+#### `bwenv auth rotate` - Rotate Token
+
+Security best practice - rotate your access token:
+
+```bash
+bwenv auth rotate
+# Old token removed from Keychain
+# Enter new token: [secure prompt]
+# ✓ New token stored
+```
+
+---
 
 ### `pull` - Download Secrets
 
@@ -290,35 +359,70 @@ bwenv validate --input .env.production
 
 ## Authentication
 
-bwenv uses **Bitwarden Secrets Manager access tokens**:
+bwenv supports two authentication methods:
 
-### Generate Token
+### 🔒 Keychain Storage (Recommended)
+
+**Secure, encrypted token storage in macOS Keychain:**
+
+```bash
+# Store token securely
+bwenv auth login
+# Enter your Bitwarden access token: [secure prompt]
+# ✓ Token stored in macOS Keychain (org: abc123-...)
+
+# Check authentication status
+bwenv auth status
+# ✓ Authenticated via Keychain (org: abc123-...)
+
+# Use bwenv normally (token retrieved automatically from Keychain)
+bwenv pull --project MyApp
+bwenv push --project MyApp
+```
+
+**Security Benefits:**
+- ✅ **AES-256 encryption** at rest (macOS Keychain)
+- ✅ **Not visible** in process list (`ps aux`)
+- ✅ **No plaintext** in shell config files (~/.bashrc, ~/.zshrc)
+- ✅ **Secure input** (password prompt, no echo)
+- ✅ **Token validation** before storage
+- ✅ **Automatic retrieval** for bwenv commands
+
+### 🔧 Environment Variable (CI/CD Only)
+
+For automated environments (GitHub Actions, GitLab CI, etc.):
+
+```bash
+# Set in CI/CD environment
+export BITWARDEN_ACCESS_TOKEN="0.48b4774c-xxxx.your_token_data"
+
+# bwenv auto-detects CI environment (CI=true or non-TTY)
+bwenv pull --project MyApp
+```
+
+**When to use:**
+- ✅ GitHub Actions, GitLab CI, CircleCI
+- ✅ Docker containers
+- ✅ Automated scripts
+- ❌ **NOT for local development** (use `bwenv auth login` instead)
+
+### Generate Access Token
 
 1. Go to [Bitwarden Settings](https://vault.bitwarden.com/#/settings/security/security-keys)
 2. Click **"New Access Token"**
-3. Name: `bwenv` (or any name)
+3. Name: `bwenv` (or any descriptive name)
 4. Permissions: ✓ **Secrets Manager**
-5. Copy token (shown once)
-
-### Export Token
-
-```bash
-# Temporary (current shell session)
-export BITWARDEN_ACCESS_TOKEN="your_token_here"
-
-# Permanent (add to shell profile)
-echo 'export BITWARDEN_ACCESS_TOKEN="your_token"' >> ~/.bashrc
-
-# Or for zsh
-echo 'export BITWARDEN_ACCESS_TOKEN="your_token"' >> ~/.zshrc
-```
+5. Copy token (shown only once!)
+6. Store with `bwenv auth login`
 
 ### Security Notes
 
 - ✅ Access tokens are scoped to Secrets Manager only
 - ✅ Tokens can be revoked anytime in Bitwarden settings
 - ✅ Zero-knowledge encryption (Bitwarden can't see secrets)
-- ⚠️ Never commit tokens to git (add `.env.test` to `.gitignore`)
+- ✅ Keychain storage prevents token leakage
+- ⚠️ Never commit tokens to git
+- ⚠️ Rotate tokens regularly (`bwenv auth rotate`)
 
 ---
 

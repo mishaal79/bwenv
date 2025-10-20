@@ -44,6 +44,11 @@ chrono = { version = "0.4", features = ["serde"] }
 directories = "5.0"
 colored = "2.0"
 uuid = { version = "1.0", features = ["v4"] }
+zeroize = { version = "1.7", features = ["alloc"] }
+
+# Authentication & Security
+keyring = { version = "3.6", features = ["apple-native"] }
+rpassword = "7.3"
 
 # Logging dependencies
 log = "0.4"

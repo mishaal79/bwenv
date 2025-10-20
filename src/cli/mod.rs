@@ -2,9 +2,10 @@
 //!
 //! This module handles argument parsing and command dispatch.
 
+use crate::auth;
 use crate::bitwarden::sdk_provider::SdkProvider;
 use crate::commands;
-use crate::{AppError, Result};
+use crate::Result;
 use clap::{Parser, Subcommand};
 
 /// bwenv - Bitwarden Secrets Manager .env CLI
@@ -21,6 +22,12 @@ pub struct Cli {
 
 #[derive(Subcommand, Debug)]
 pub enum Commands {
+    /// Authentication management
+    Auth {
+        #[command(subcommand)]
+        command: AuthCommands,
+    },
+
     /// Pull secrets from Bitwarden to .env file
     Pull {
         /// Project name or ID in Bitwarden
@@ -80,34 +87,73 @@ pub enum Commands {
     },
 }
 
+#[derive(Subcommand, Debug)]
+pub enum AuthCommands {
+    /// Store Bitwarden access token in macOS Keychain
+    Login {
+        /// Access token (if not provided, will prompt securely)
+        #[arg(short, long)]
+        token: Option<String>,
+    },
+
+    /// Remove stored access token from keychain
+    Logout,
+
+    /// Check authentication status
+    Status,
+
+    /// Rotate access token (replace with new one)
+    Rotate {
+        /// New access token (if not provided, will prompt securely)
+        #[arg(short, long)]
+        token: Option<String>,
+    },
+}
+
 /// Run the CLI application
 pub async fn run() -> Result<()> {
     let cli = Cli::parse();
 
-    // Get access token from environment
-    let access_token =
-        std::env::var("BITWARDEN_ACCESS_TOKEN").map_err(|_| AppError::BitwardenAuthFailed)?;
-
-    // Create SDK provider
-    let provider = SdkProvider::new(access_token).await?;
-
     // Dispatch to command handlers
     match cli.command {
-        Commands::Pull {
-            project,
-            output,
-            force,
-        } => commands::pull::execute(provider, &project, &output, force).await,
-        Commands::Push {
-            project,
-            input,
-            overwrite,
-        } => commands::push::execute(provider, &project, &input, overwrite).await,
-        Commands::List { project } => commands::status::list(provider, project.as_deref()).await,
-        Commands::Init => commands::init::execute().await,
-        Commands::Status { project, env_file } => {
-            commands::status::execute(provider, &project, env_file.as_deref()).await
+        // Auth commands don't require SDK provider
+        Commands::Auth { command } => match command {
+            AuthCommands::Login { token } => commands::auth::login::execute(token).await,
+            AuthCommands::Logout => commands::auth::logout::execute().await,
+            AuthCommands::Status => commands::auth::status::execute().await,
+            AuthCommands::Rotate { token } => commands::auth::rotate::execute(token).await,
+        },
+
+        // All other commands require authentication and SDK provider
+        _ => {
+            // Get access token using keychain-first approach
+            let access_token = auth::get_access_token()?;
+
+            // Create SDK provider (convert Zeroizing<String> to String)
+            let provider = SdkProvider::new(access_token.to_string()).await?;
+
+            // Dispatch to command handlers
+            match cli.command {
+                Commands::Pull {
+                    project,
+                    output,
+                    force,
+                } => commands::pull::execute(provider, &project, &output, force).await,
+                Commands::Push {
+                    project,
+                    input,
+                    overwrite,
+                } => commands::push::execute(provider, &project, &input, overwrite).await,
+                Commands::List { project } => {
+                    commands::status::list(provider, project.as_deref()).await
+                }
+                Commands::Init => commands::init::execute().await,
+                Commands::Status { project, env_file } => {
+                    commands::status::execute(provider, &project, env_file.as_deref()).await
+                }
+                Commands::Validate { input } => commands::validate::execute(&input).await,
+                Commands::Auth { .. } => unreachable!(), // Already handled above
+            }
         }
-        Commands::Validate { input } => commands::validate::execute(&input).await,
     }
 }
